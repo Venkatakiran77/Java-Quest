@@ -1,0 +1,344 @@
+[
+  {
+    "number": 1,
+    "title": "What is synchronization in Java?",
+    "answer": "Synchronization controls access so only one thread at a time can run a critical section on shared data, guaranteeing atomicity and visibility. In Java it uses the object's monitor lock via synchronized methods or blocks.",
+    "example": "synchronized void increment(){ count++; }"
+  },
+  {
+    "number": 2,
+    "title": "What are different ways to ensure thread safety?",
+    "answer": "Options: synchronized, ReentrantLock, volatile (visibility only), atomic classes (AtomicInteger), concurrent collections (ConcurrentHashMap), immutable objects, ThreadLocal, and avoiding shared state altogether.",
+    "example": "Counter: use AtomicInteger; shared map: ConcurrentHashMap; config object: make it immutable."
+  },
+  {
+    "number": 3,
+    "title": "volatile vs synchronized.",
+    "answer": "volatile guarantees visibility and ordering of a single variable but not atomicity. synchronized gives mutual exclusion + visibility for a block of code. Use volatile for simple flags, synchronized for compound actions.",
+    "example": "A volatile boolean running stop-flag is fine; volatile int count; count++ is NOT safe (read-modify-write)."
+  },
+  {
+    "number": 4,
+    "title": "Does volatile make an object thread-safe? Why not?",
+    "answer": "No. volatile makes writes visible to other threads but does not make compound operations atomic and does not protect the *internal state* of an object it references. volatile List list only guarantees visibility of the reference.",
+    "example": "Two threads doing counter++ on a volatile int can both read 5 and both write 6 - a lost update."
+  },
+  {
+    "number": 5,
+    "title": "What are atomic variables and when would you use AtomicInteger/other atomic types?",
+    "answer": "Atomic classes (AtomicInteger, AtomicLong, AtomicReference) perform lock-free thread-safe updates using CAS (compare-and-swap) CPU instructions. Use them for counters, sequence generators and flags where full locking is overkill.",
+    "example": "AtomicInteger hits = new AtomicInteger(); hits.incrementAndGet(); // thread-safe, no lock"
+  },
+  {
+    "number": 6,
+    "title": "What is a Thread? Thread vs Runnable.",
+    "answer": "A Thread is the smallest unit of execution in a process. You create one by extending Thread or passing a Runnable. Runnable is preferred: it separates the task from the thread, and your class can still extend another class.",
+    "example": "Runnable task = () -> System.out.println(\"Running\"); new Thread(task).start();"
+  },
+  {
+    "number": 7,
+    "title": "Runnable vs Callable.",
+    "answer": "Runnable: run() returns nothing and cannot throw checked exceptions. Callable<T>: call() returns a value and can throw checked exceptions; used with ExecutorService.submit() which returns a Future.",
+    "example": "Callable<Integer> c = () -> 42; Future<Integer> f = executor.submit(c); int v = f.get();"
+  },
+  {
+    "number": 8,
+    "title": "Thread.start() vs run().",
+    "answer": "start() creates a new thread and runs run() in it. Calling run() directly just executes it like a normal method in the current thread. Calling start() twice throws IllegalThreadStateException.",
+    "example": "t.run() prints \"main\"; t.start() prints \"Thread-0\" from Thread.currentThread().getName()."
+  },
+  {
+    "number": 9,
+    "title": "Explain the thread lifecycle.",
+    "answer": "States: NEW -> RUNNABLE (ready/running) -> BLOCKED (waiting for monitor lock) / WAITING (wait/join, no timeout) / TIMED_WAITING (sleep, wait with timeout) -> TERMINATED.",
+    "example": "A thread calling Thread.sleep(1000) is in TIMED_WAITING; waiting to enter a synchronized block held by another thread is BLOCKED."
+  },
+  {
+    "number": 10,
+    "title": "wait() vs sleep() vs join().",
+    "answer": "wait(): releases the lock, must be inside synchronized, waits for notify(). sleep(): pauses the thread for a time, does NOT release locks. join(): current thread waits until another thread finishes.",
+    "example": "t1.start(); t1.join(); // main waits for t1 to complete"
+  },
+  {
+    "number": 11,
+    "title": "wait() vs sleep() vs yield().",
+    "answer": "wait() releases the monitor and waits for notification. sleep() pauses for a time while holding locks. yield() is only a hint that the current thread is willing to let others of the same priority run; it does not block or release locks and the scheduler may ignore it.",
+    "example": "Use wait/notify for producer-consumer, sleep for polling delays, yield almost never."
+  },
+  {
+    "number": 12,
+    "title": "What is a ThreadLocal and where is it used?",
+    "answer": "ThreadLocal gives each thread its own independent copy of a variable. Used for per-request context (user id, trace id, transaction context) and non-thread-safe helpers such as SimpleDateFormat.",
+    "example": "static final ThreadLocal<String> USER = new ThreadLocal<>(); USER.set(\"venkat\"); // visible only in this thread USER.remove(); // always clean up"
+  },
+  {
+    "number": 13,
+    "title": "How can ThreadLocal create a memory leak?",
+    "answer": "In thread pools, threads are reused and never die, so values stored in ThreadLocal stay attached to the thread forever if you don't call remove(). Large objects or class loader references then leak and old request data can bleed into new requests.",
+    "example": "Always do try { USER.set(u); ... } finally { USER.remove(); } in filters/servlets on a Tomcat pool."
+  },
+  {
+    "number": 14,
+    "title": "What is a BlockingQueue and where is it used in real applications?",
+    "answer": "A BlockingQueue is a thread-safe queue where put() blocks when full and take() blocks when empty. It is the backbone of producer-consumer designs and thread-pool work queues.",
+    "example": "Orders are placed in a LinkedBlockingQueue; worker threads take() and process them (e.g. email-sending queue)."
+  },
+  {
+    "number": 15,
+    "title": "How does ConcurrentHashMap differ from HashMap?",
+    "answer": "HashMap is not thread-safe (concurrent writes can corrupt it or lose data). ConcurrentHashMap is thread-safe with fine-grained locking/CAS, allows high concurrency, and doesn't allow null keys/values.",
+    "example": "Shared in-memory cache across request threads should use ConcurrentHashMap, not HashMap."
+  },
+  {
+    "number": 16,
+    "title": "How does ConcurrentHashMap work internally in Java 8+?",
+    "answer": "In Java 8+, ConcurrentHashMap uses an array of nodes. Empty buckets are filled using CAS; non-empty buckets are locked with synchronized on the first node of the bucket only. Reads are lock-free (volatile). Large buckets become trees. Different buckets can be updated in parallel.",
+    "example": "Two threads writing to different keys usually don't block each other at all."
+  },
+  {
+    "number": 17,
+    "title": "ConcurrentHashMap vs Collections.synchronizedMap()",
+    "answer": "Collections.synchronizedMap wraps a map and locks the entire map on every call, so only one thread works at a time and iteration must be manually synchronised. ConcurrentHashMap locks per bucket, supports atomic ops (putIfAbsent, merge) and weakly-consistent iterators.",
+    "example": "map.merge(\"views\", 1, Integer::sum); // atomic counter in ConcurrentHashMap"
+  },
+  {
+    "number": 18,
+    "title": "How does ConcurrentLinkedQueue differ from BlockingQueue?",
+    "answer": "ConcurrentLinkedQueue is non-blocking, unbounded, lock-free (CAS-based); poll() returns null if empty. BlockingQueue implementations block producers/consumers and can be bounded, supporting back-pressure.",
+    "example": "Event buffer where consumers poll periodically -> ConcurrentLinkedQueue. Worker pool needing to wait for jobs -> BlockingQueue."
+  },
+  {
+    "number": 19,
+    "title": "When is ConcurrentLinkedQueue a better choice than LinkedBlockingQueue?",
+    "answer": "Choose it when you need very high throughput, low contention with many producers/consumers and don't need blocking, bounding or back-pressure. Prefer LinkedBlockingQueue when consumers should wait for items or you need a size cap.",
+    "example": "Collecting log events from many threads to be drained in batches by one thread."
+  },
+  {
+    "number": 20,
+    "title": "What is a Semaphore? What happens when it has zero permits?",
+    "answer": "A Semaphore controls access to a limited resource by maintaining permits. acquire() takes a permit; if zero permits remain the thread blocks until another thread calls release().",
+    "example": "Semaphore s = new Semaphore(3); // 3 concurrent users s.acquire(); try { callApi(); } finally { s.release(); }"
+  },
+  {
+    "number": 21,
+    "title": "How can a Semaphore protect a limited database connection resource?",
+    "answer": "Create a Semaphore with permits equal to the max connections. Each thread must acquire() before taking a connection and release() in finally, so at most N threads use the DB at once and others wait (or tryAcquire with timeout).",
+    "example": "Semaphore dbPermits = new Semaphore(10); if (dbPermits.tryAcquire(2, TimeUnit.SECONDS)) { try { query(); } finally { dbPermits.release(); } }"
+  },
+  {
+    "number": 22,
+    "title": "What is ReentrantLock and how does it compare with synchronized?",
+    "answer": "ReentrantLock is an explicit lock offering extra features: tryLock, timeouts, interruptible locking, fairness and multiple Conditions. synchronized is simpler and auto-released. Use ReentrantLock when you need these advanced features.",
+    "example": "lock.lock(); try { update(); } finally { lock.unlock(); }"
+  },
+  {
+    "number": 23,
+    "title": "What is the difference between lock(), tryLock() and lockInterruptibly()?",
+    "answer": "lock() waits indefinitely. tryLock() returns immediately true/false (or waits for a given time with the timed version). lockInterruptibly() waits but can be interrupted while waiting.",
+    "example": "if (lock.tryLock(1, TimeUnit.SECONDS)) {...} else { return \"Busy, try later\"; }"
+  },
+  {
+    "number": 24,
+    "title": "Can ReentrantLock be configured for fairness? What is the trade-off?",
+    "answer": "Yes: new ReentrantLock(true) makes the lock hand out to the longest-waiting thread (FIFO). Trade-off: avoids starvation but gives lower throughput because of extra bookkeeping and context switches.",
+    "example": "Use fair locks only when starvation is a proven problem; default non-fair is faster."
+  },
+  {
+    "number": 25,
+    "title": "What is a ReadWriteLock starvation scenario?",
+    "answer": "With a ReadWriteLock, many readers can hold the read lock together, but a writer needs exclusive access. If readers keep arriving continuously, the writer may wait indefinitely - writer starvation.",
+    "example": "A config cache read thousands of times per second with a rare update: the update may never get the write lock."
+  },
+  {
+    "number": 26,
+    "title": "Why can a writer starve when there are continuous readers?",
+    "answer": "Because the write lock can be granted only when no readers hold the lock. If new readers constantly acquire the read lock before old ones release it, the count never reaches zero. Fair mode or StampedLock helps.",
+    "example": "new ReentrantReadWriteLock(true) makes arriving readers queue behind a waiting writer."
+  },
+  {
+    "number": 27,
+    "title": "Why does safe initialization differ from safe publication?",
+    "answer": "Safe initialization means the object is fully and correctly constructed. Safe publication means other threads see that fully constructed state (through volatile, final fields, synchronized, or static init). An object can be properly initialised but unsafely published, so other threads see partial state.",
+    "example": "Storing a new object in a plain non-volatile field instance = new Foo(); may let another thread see instance non-null but foo.x still 0 (without proper publication)."
+  },
+  {
+    "number": 28,
+    "title": "Why does the Java Memory Model allow threads to observe operations in different orders?",
+    "answer": "The JMM lets compilers and CPUs reorder operations and cache values in registers for performance. Without a happens-before relationship (volatile, synchronized, thread start/join), one thread's writes may not be seen, or may be seen in a different order, by another.",
+    "example": "Thread A sets data=42; ready=true; - thread B may see ready==true but data==0 if neither is volatile."
+  },
+  {
+    "number": 29,
+    "title": "Can volatile completely prevent instruction reordering?",
+    "answer": "volatile prevents reordering around the volatile access (writes before it can't move after it, reads after it can't move before it) but it does not stop all reordering of ordinary variables relative to each other, nor give atomic compound actions.",
+    "example": "In double-checked locking, the singleton field must be volatile to stop a half-constructed object being published."
+  },
+  {
+    "number": 30,
+    "title": "What happens-before guarantee is created when one thread unlocks a monitor and another subsequently locks the same monitor?",
+    "answer": "Unlocking a monitor happens-before every subsequent lock of the same monitor. All changes made by thread A before it releases the lock are guaranteed visible to thread B after it acquires that lock.",
+    "example": "Thread A updates a shared list inside synchronized(lock); thread B enters synchronized(lock) and sees the updated list."
+  },
+  {
+    "number": 31,
+    "title": "Does submitting a task to ExecutorService guarantee visibility of the submitting thread's changes?",
+    "answer": "Yes. Submitting a task to an ExecutorService creates a happens-before: actions in the submitting thread before submit() are visible to the task when it runs. Also, the task's actions happen-before the result retrieved via Future.get().",
+    "example": "Setting config.x = 5; then executor.submit(() -> use(config)) - the task will see x = 5."
+  },
+  {
+    "number": 32,
+    "title": "How can a correctly synchronized class still have a race condition through a callback?",
+    "answer": "If a synchronized class calls an external callback/listener while holding its lock, the callback may call back into the class or other locks causing race conditions or deadlocks, or may observe inconsistent state. The class's own methods are safe, but the combined interaction isn't.",
+    "example": "synchronized void update(){ state=1; listener.onChange(this); state=2; } - the listener sees intermediate state 1."
+  },
+  {
+    "number": 33,
+    "title": "How can a listener/callback cause this to escape during object construction?",
+    "answer": "If a constructor registers this with a listener, or starts a thread, before construction finishes, other threads can access a partially constructed object - the this reference \"escapes\".",
+    "example": "class Foo { Foo(EventBus b){ b.register(this); this.x = 10; } } // escape Fix: use a static factory method that registers after construction."
+  },
+  {
+    "number": 34,
+    "title": "Why is calling overridable methods from a constructor dangerous, especially with concurrent code?",
+    "answer": "A constructor calling an overridable method runs the subclass version before the subclass's fields are initialised, exposing default values. In concurrent code, it may also publish a half-built object to other threads.",
+    "example": "class A { A(){ init(); } void init(){} } class B extends A { int x=5; void init(){ print(x);} } // prints 0"
+  },
+  {
+    "number": 35,
+    "title": "What is publication through a static field, and what concurrency problems can it introduce?",
+    "answer": "Static fields are initialised once by the class loader, which is thread-safe, so publication via a static final field is safe. Problems: static mutable state is shared by all threads (races), hard to test and may cause contention or memory leaks.",
+    "example": "static final Map<..> CACHE = new HashMap<>() - safely published reference, but the map itself isn't thread-safe."
+  },
+  {
+    "number": 36,
+    "title": "Why can a static mutable cache become a bottleneck even when it is thread-safe?",
+    "answer": "Thread-safety doesn't equal scalability. A single global static cache protected by one lock makes all threads serialise on that lock. Cache stampedes and eviction under the same lock can also hurt latency.",
+    "example": "Replace synchronized HashMap cache with ConcurrentHashMap or Caffeine, with per-key locking via computeIfAbsent."
+  },
+  {
+    "number": 37,
+    "title": "What is thread affinity, and why is assuming a task always runs on the same thread dangerous?",
+    "answer": "Thread affinity means assuming a task always runs on the same thread. With thread pools, CompletableFuture, async or reactive code, tasks may hop between threads, so ThreadLocal data, transaction context or thread-confined state may be missing or wrong.",
+    "example": "A @Async method won't see the caller's SecurityContext or MDC logging data unless you propagate it."
+  },
+  {
+    "number": 38,
+    "title": "Why can request context stored in ThreadLocal disappear during asynchronous execution?",
+    "answer": "ThreadLocal values are bound to the original thread. When work is handed to another pool thread (async, CompletableFuture), the new thread has its own, empty ThreadLocal, so request id, user or tracing data is lost.",
+    "example": "Logging with MDC.get(\"traceId\") returns null inside supplyAsync(...)."
+  },
+  {
+    "number": 39,
+    "title": "How would you propagate tracing/request context safely across CompletableFuture tasks?",
+    "answer": "Capture the context in the calling thread and explicitly set it inside the task (and clear it after), or use a custom executor/TaskDecorator, or Micrometer/OpenTelemetry context-propagation wrappers.",
+    "example": "Map<String,String> ctx = MDC.getCopyOfContextMap(); CompletableFuture.supplyAsync(() -> { MDC.setContextMap(ctx); try { return work(); } finally { MDC.clear(); } }, executor);"
+  },
+  {
+    "number": 40,
+    "title": "What happens when a task in a thread pool waits for another task submitted to the same exhausted pool?",
+    "answer": "Thread-pool deadlock (starvation): all threads are busy waiting on sub-tasks that are queued in the same exhausted pool, so nothing progresses.",
+    "example": "Pool of 2 threads; two tasks each submit a child task and call get() on it - both children sit in the queue forever. Fix: separate pools or non-blocking composition."
+  },
+  {
+    "number": 41,
+    "title": "How can a rejected task from ThreadPoolExecutor affect an API during traffic spikes?",
+    "answer": "When the pool and queue are full, ThreadPoolExecutor applies its rejection policy (default AbortPolicy throws RejectedExecutionException), so requests fail with 5xx during spikes. Fixes: bounded queue sizing, CallerRunsPolicy for back-pressure, rate limiting, autoscaling.",
+    "example": "Return HTTP 429/503 gracefully instead of letting the exception bubble up as 500."
+  },
+  {
+    "number": 42,
+    "title": "ExecutorService vs CompletableFuture.",
+    "answer": "ExecutorService manages thread pools and returns Futures whose get() blocks. CompletableFuture adds non-blocking composition: chaining (thenApply), combining (thenCombine, allOf), and exception handling (exceptionally).",
+    "example": "CompletableFuture.supplyAsync(() -> getUser()) .thenApply(u -> u.getName()) .thenAccept(System.out::println);"
+  },
+  {
+    "number": 43,
+    "title": "How does CompletableFuture execute asynchronous tasks?",
+    "answer": "By default supplyAsync/runAsync run on the ForkJoinPool.commonPool(); you can pass your own Executor. Each stage runs when the previous completes, on the same or another pool thread.",
+    "example": "Always pass a custom executor for blocking I/O tasks so you don't starve the common pool."
+  },
+  {
+    "number": 44,
+    "title": "How would you process 1,000 tasks with only 10 concurrent workers, add retries, and shut down gracefully?",
+    "answer": "Create a fixed pool of 10 threads, submit all 1,000 tasks, wrap each in retry logic (loop with backoff), collect futures, then shutdown() and awaitTermination() (fall back to shutdownNow()).",
+    "example": "ExecutorService ex = Executors.newFixedThreadPool(10); for (Task t : tasks) ex.submit(() -> retry(t, 3)); ex.shutdown(); if (!ex.awaitTermination(5, TimeUnit.MINUTES)) ex.shutdownNow();"
+  },
+  {
+    "number": 45,
+    "title": "How can lock timeouts prevent one failure from blocking an entire application?",
+    "answer": "Use tryLock(timeout) so a thread gives up after a wait instead of blocking forever, then fail fast or retry. This prevents a stuck thread holding a lock from freezing all callers.",
+    "example": "if(!lock.tryLock(500, MILLISECONDS)) throw new ServiceBusyException();"
+  },
+  {
+    "number": 46,
+    "title": "What is lock escalation, and can excessive locking become a scalability bottleneck?",
+    "answer": "Lock escalation (mostly a DB term) is when many fine-grained locks become a table lock. In Java, too much locking or coarse locks limit parallelism (Amdahl's law). Reduce lock scope, use finer locks, concurrent collections or lock-free structures.",
+    "example": "Locking an entire OrderService for every request instead of per-order locks serialises all orders."
+  },
+  {
+    "number": 47,
+    "title": "Why is holding a lock while making a network call dangerous?",
+    "answer": "Network calls are slow and unpredictable. While holding a lock, all other threads needing it wait for the network latency, can time out, pile up and can even deadlock if the remote call comes back needing the same lock.",
+    "example": "Copy the data inside the lock, release it, then make the HTTP call outside."
+  },
+  {
+    "number": 48,
+    "title": "What happens when a synchronized method calls another synchronized method on the same object?",
+    "answer": "It works fine because Java intrinsic locks are reentrant: the same thread already holding the object's lock can enter another synchronized method on the same object without blocking.",
+    "example": "synchronized void a(){ b(); } synchronized void b(){ ... } // same thread, no deadlock"
+  },
+  {
+    "number": 49,
+    "title": "How can nested locks across classes/services create an unexpected deadlock?",
+    "answer": "Thread 1 locks A then B, thread 2 locks B then A -> circular wait deadlock. It often appears across services/classes that each take their own locks and call each other. Fix with a consistent lock ordering, tryLock with timeouts, or less nesting.",
+    "example": "transfer(a,b) and transfer(b,a) called simultaneously, each locking source first. Fix: lock accounts in order of account id."
+  },
+  {
+    "number": 50,
+    "title": "What happens if a thread acquires a ReentrantLock and never calls unlock()?",
+    "answer": "The lock stays held forever, so other threads block indefinitely and can cause a hang/deadlock. Unlike synchronized, a ReentrantLock isn't released automatically on exit or exception.",
+    "example": "A forgotten unlock() after an early return freezes the service after the first request."
+  },
+  {
+    "number": 51,
+    "title": "Why should unlock() normally be placed in a finally block?",
+    "answer": "In finally guarantees the lock is released even if an exception is thrown or an early return happens.",
+    "example": "lock.lock(); try { process(); } finally { lock.unlock(); }"
+  },
+  {
+    "number": 52,
+    "title": "What is a distributed lock and when do you need one?",
+    "answer": "A distributed lock coordinates exclusive access across multiple JVMs/instances. Use it when synchronized isn't enough, e.g. only one instance should run a scheduled job or process one payment.",
+    "example": "Cron job on 3 pods: acquire a Redis/ShedLock lock, so only one pod runs it."
+  },
+  {
+    "number": 53,
+    "title": "Why can Redis-based distributed locking be tricky to implement correctly?",
+    "answer": "Difficulties: lock expiry while work is still running, clock drift, network partitions, failover losing the lock, releasing someone else's lock. Use a unique token, SET NX PX with TTL, safe release via Lua script, fencing tokens, or Redisson/RedLock.",
+    "example": "SET lock:order:42 <uuid> NX PX 30000 then release only if the value equals your uuid."
+  },
+  {
+    "number": 54,
+    "title": "What happens if a JVM crashes while holding a distributed lock?",
+    "answer": "The lock isn't released explicitly, so it remains until its TTL expires (that's why every distributed lock needs a TTL/lease). Afterwards other instances can acquire it. The work must be idempotent because it might be partially done.",
+    "example": "Redis key with 30s expiry auto-clears after the crash."
+  },
+  {
+    "number": 55,
+    "title": "Can Java synchronized protect data stored in a database?",
+    "answer": "No. synchronized only protects memory inside one JVM. Database rows can be changed by other instances or sessions, so use DB transactions, row-level locks (SELECT ... FOR UPDATE) or optimistic locking.",
+    "example": "Two pods each running synchronized code still overwrite each other's balance update."
+  },
+  {
+    "number": 56,
+    "title": "How is database optimistic locking different from Java synchronization?",
+    "answer": "Optimistic locking (a version column) detects conflicts at commit and fails the update - no lock is held. Java synchronization blocks threads inside one JVM. Optimistic locking works across instances.",
+    "example": "@Version private Long version; // JPA: UPDATE ... WHERE id=? AND version=?"
+  },
+  {
+    "number": 57,
+    "title": "What happens when two application instances update the same database record simultaneously?",
+    "answer": "Without protection, both read the same old value and the second overwrites the first (lost update). Prevent with optimistic locking (@Version), pessimistic locking, atomic SQL (UPDATE ... SET qty = qty - 1) or proper isolation.",
+    "example": "UPDATE stock SET qty = qty - 1 WHERE id = 5 AND qty > 0 is atomic in the DB."
+  }
+]
